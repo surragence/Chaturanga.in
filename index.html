@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chess.in · Play &amp; Puzzle Rush</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 44 44" width="42" fill="currentColor"><path d="M5 34h33l2 6H3zM8 31c1-7 11-9 12-18l-9 10-8-4L13 5l9-4-1 5c13 2 18 13 17 25H25c4-5 5-10 2-15 1 7-6 11-7 15z"/><circle cx="14" cy="11" r="1.6" fill="#181918"/></svg>chess.in</div>
+  <button id="friend" data-icon="users">Play a Friend</button>
+  <button id="rush" data-icon="zap">Puzzle Rush</button>
+  <button id="sound" title="Toggle sound"></button>
+  <button id="settings" title="Settings" data-icon="settings"></button>
+</header>
+<main>
+  <section class="arena">
+    <div class="player"></div>
+    <div id="board" aria-label="Chessboard"></div>
+    <div class="player"></div>
+  </section>
+  <aside>
+    <nav>
+      <button id="play" data-icon="list-ordered">Moves</button>
+      <button id="review" data-icon="chart-no-axes-combined">Game Review</button>
+    </nav>
+    <section id="content"></section>
+    <div id="controls">
+      <div class="steps">
+        <button title="First position" data-icon="chevrons-left"></button>
+        <button title="Previous move" data-icon="chevron-left"></button>
+        <button title="Next move" data-icon="chevron-right"></button>
+        <button title="Latest position" data-icon="chevrons-right"></button>
+      </div>
+      <div class="actions">
+        <button id="undo" data-icon="undo-2">Undo</button>
+        <button id="hint" data-icon="lightbulb">Hint</button>
+        <button id="resign" data-icon="flag">Resign</button>
+      </div>
+      <button class="primary" id="new" data-icon="plus">New Game</button>
+    </div>
+  </aside>
+</main>
+<dialog><div id="modal"></div><button title="Close" id="close" data-icon="x"></button></dialog>
+</body>
+</html>
