@@ -117,6 +117,64 @@ function history(){
   return `<div class="history">${moves.map((m,i)=>`${i%2?'':`<span>${i/2+1}.</span>`}
     <button class="${cursor===i+1?'current':''}" data-step="${i+1}">${m.san}${review && analysis[i]?badge(analysis[i].name):''}</button>`).join('')}</div>`
 }
+const timeline=$('#timeline'), slider=$('#timeline input'), meter=$('#evaluation')
+const scoreAt=n=>n?analysis[n-1]?.score:analysis[0]?.before
+function scoreText(score){
+  if(score==null)return '…'
+  const sign=score<0?'−':score>0?'+':''
+  if(Math.abs(score)>9000)return sign+(Math.abs(score)===10000?'#':`M${10000-Math.abs(score)}`)
+  return sign+(Math.abs(score)/100).toFixed(1)
+}
+// Compress large advantages while keeping close positions readable.
+const whiteShare=score=>score==null?50:50+50*Math.tanh(score/500)
+function positionLabel(n){
+  const move=moves[n-1],entry=analysis[n-1]
+  const label=n?`${Math.ceil(n/2)}${n%2?'.':'…'} ${move.san}`:'Start'
+  return `${label} · ${entry?entry.name+' · ':''}${scoreText(scoreAt(n))}`
+}
+function drawEvaluation(){
+  const visible=review && moves.length>0
+  meter.hidden=timeline.hidden=!visible
+  document.body.classList.toggle('reviewing',visible)
+  if(!visible)return
+  const score=scoreAt(cursor)
+  meter.classList.toggle('flipped',flipped)
+  meter.classList.toggle('blackAhead',score<0)
+  meter.firstElementChild.style.height=`${whiteShare(score)}%`
+  meter.lastElementChild.textContent=scoreText(score)
+  meter.setAttribute('aria-label',`Evaluation: ${positionLabel(cursor)}`)
+  slider.value=cursor
+  slider.setAttribute('aria-valuetext',positionLabel(cursor))
+  $('.playhead').style.left=`${100*cursor/moves.length}%`
+  if(timeline.dataset.version===`${version}:${analysis.length}`)return
+  timeline.dataset.version=`${version}:${analysis.length}`
+  slider.max=moves.length
+  slider.value=cursor
+  const x=n=>100*n/moves.length
+  const y=n=>94-.88*whiteShare(scoreAt(n))
+  const points=analysis.map((entry,i)=>`${10*x(i+1)},${y(i+1)}`).join(' ')
+  const stop=10*x(analysis.length)
+  $('.plot svg').innerHTML=`<rect width="${stop}" height="100" fill="#4a4948"/>
+    <polygon points="0,100 0,${y(0)} ${points} ${stop},100" fill="#fafaf8"/>
+    <path d="M0 50H1000" stroke="#999" stroke-opacity=".65" stroke-width="2"/>`
+  $('.markers').innerHTML=analysis.map(({name},i)=>{
+    if(['Good','Excellent','Best'].includes(name) && i+1!==moves.length)return ''
+    return `<span style="left:${x(i+1)}%;top:${y(i+1)}%;background:${grades[name][1]}"></span>`
+  }).join('')
+  const opponent=room?'Friend':'Computer'
+  $('.sides span:first-child').textContent=human==='w'?'You':opponent
+  $('.sides span:last-child').textContent=human==='b'?'You':opponent
+}
+slider.oninput=()=>replay(slider.valueAsNumber)
+slider.onpointermove=e=>{
+  const bounds=slider.getBoundingClientRect()
+  const n=Math.round(moves.length*Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width)))
+  const tip=$('.plot output')
+  tip.textContent=positionLabel(n)
+  tip.hidden=false
+  tip.style.left=`${Math.max(0,Math.min(bounds.width-tip.offsetWidth,e.clientX-bounds.left-tip.offsetWidth/2))}px`
+}
+slider.onpointerleave=slider.onpointercancel=()=>$('.plot output').hidden=true
 function report(){
   if(!moves.length) return `<div class="empty"><h2>Game Review</h2><p>Play a move to start your analysis.</p>
     <div class="grades">${Object.keys(grades).map(n=>`<div>${badge(n)}${n}</div>`).join('')}</div></div>`
@@ -135,6 +193,7 @@ function report(){
 }
 function render(){
   drawBoard()
+  drawEvaluation()
   document.body.classList.toggle('rushing',!!rush)
   document.body.classList.toggle('online',!!room)
   if(rush){renderRush();return}
@@ -174,7 +233,7 @@ content.onclick=e=>{
 }
 $$('.steps button').forEach((btn,i)=>btn.onclick=()=>replay([0,cursor-1,cursor+1,moves.length][i]))
 document.onkeydown=e=>{
-  if(dialog.open || rush)return
+  if(dialog.open || rush || e.target===slider)return
   if(e.key==='ArrowLeft')replay(cursor-1)
   if(e.key==='ArrowRight')replay(cursor+1)
 }
@@ -367,7 +426,7 @@ $('#settings').onclick=()=>{
   }
   const [legal,flip]=$$('#modal input[type=checkbox]')
   legal.onchange=()=>{dots=legal.checked;drawBoard()}
-  flip.onchange=()=>{flipped=flip.checked;drawBoard()}
+  flip.onchange=()=>{flipped=flip.checked;drawBoard();drawEvaluation()}
 }
 function soundIcon(){$('#sound').innerHTML=icon(sound?'volume-2':'volume-x')}
 $('#sound').onclick=()=>{sound=!sound;soundIcon();beep()}

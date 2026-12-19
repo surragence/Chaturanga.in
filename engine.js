@@ -67,5 +67,6 @@ export async function grade(move,draw){
   if(loss < 25 && played >= -50 && sacrifice(move,after)) name = 'Brilliant'
   else if(exact && played >= 9000 && !after.isCheckmate()) name = 'Great'
   const line = variation(move.before,best.pv)
-  return {name,line,loss,score:played*(move.color==='w'?1:-1),best:best.move}
+  const sign=move.color==='w'?1:-1
+  return {name,line,loss,score:played*sign,before:best.score*sign,best:best.move}
 }

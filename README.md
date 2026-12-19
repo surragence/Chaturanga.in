@@ -12,6 +12,7 @@ Play against Stockfish, invite a friend to a private board, or practice tactics 
 - **Set a clock.** Choose 3+2, 5+3, 10+5, 15+10, Unlimited or Custom in New Game or Play a Friend. The first number is minutes per player; the second is seconds added after each move. Private clocks start when Black joins. Timed games unlock review after the game ends.
 - **Play a friend.** Create a single-use invite and send it to your opponent. Keep the original tab to resume after a refresh. Games expire after six hours of inactivity.
 - **Review a game.** Compare your moves with the engine’s suggested line. Select a move or use **←** and **→** to step through the game. Move grades are estimates.
+- **Explore the evaluation graph.** Click or drag anywhere on the timeline to revisit a position. White above the midpoint means White has the advantage. Colored dots match the move grades. The bar beside the board follows the selected position and flips with the board.
 - **Train with Puzzle Rush.** Pick 10, 15 or 30 minutes. Solve a mix of one-, two- and three-move tactics from a pool of 2,325 puzzles. Opponent replies are automatic.
 
 Wrong moves stay on the board. **Retry** restarts the puzzle without revealing the answer; **Show solution** displays the line. Only first-try solves score, and your daily best is saved in this browser.
