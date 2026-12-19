@@ -344,7 +344,7 @@ function showInvite(){
   const local=/^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(base)
   modal('Invite a friend',`<p>You play White. Your friend joins as Black.</p>
     <input id="inviteUrl" readonly aria-label="Invitation link">
-    <p>${local?'Local link only. Run npm run share for an internet link.':'Send this private link to one friend. Keep the host server running.'}</p>
+    <p>${local?'Local link only. Run npm run share for an internet link.':'Send this private link to one friend. Games expire after 6 hours of inactivity.'}</p>
     <button class="primary">Copy link</button>`)
   const field=$('#inviteUrl')
   field.value=`${base}/#join/${room.id}/${room.invite}`
