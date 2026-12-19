@@ -429,6 +429,19 @@ $('#settings').onclick=()=>{
   flip.onchange=()=>{flipped=flip.checked;drawBoard();drawEvaluation()}
 }
 function soundIcon(){$('#sound').innerHTML=icon(sound?'volume-2':'volume-x')}
+const appearance=$('#appearance')
+function updateAppearance(){
+  const day=document.documentElement.classList.contains('day')
+  appearance.setAttribute('aria-checked',String(day))
+  appearance.title=day?'Switch to night mode':'Switch to day mode'
+  $('meta[name="theme-color"]').content=day?'#fffefa':'#1e201d'
+}
+appearance.onclick=()=>{
+  const day=document.documentElement.classList.toggle('day')
+  updateAppearance()
+  try{localStorage.setItem('appearance',day?'day':'night')}catch{}
+}
+updateAppearance()
 $('#sound').onclick=()=>{sound=!sound;soundIcon();beep()}
 
 function resetMode(){

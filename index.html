@@ -23,6 +23,11 @@
      "screenshot":"https://chaturanga-in.vercel.app/game-review.png",
      "featureList":["Play against Stockfish","Private multiplayer","Game review","Puzzle Rush"]}
   </script>
+  <script>
+    try {
+      if(localStorage.getItem('appearance')==='day')document.documentElement.classList.add('day')
+    } catch {}
+  </script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="main.js"></script>
 </head>
@@ -31,6 +36,22 @@
   <div class="brand"><img src="/king.png" alt="" width="295" height="628">Chaturanga.in</div>
   <button id="friend" data-icon="users">Play a Friend</button>
   <button id="rush" data-icon="zap">Puzzle Rush</button>
+  <button id="appearance" role="switch" aria-label="Day mode" aria-checked="false">
+    <svg viewBox="0 0 60 30" aria-hidden="true">
+      <g class="stars" fill="#e4ebff">
+        <path d="M13 6l1.5 4.5L19 12l-4.5 1.5L13 18l-1.5-4.5L7 12l4.5-1.5z"/>
+        <circle cx="23" cy="19" r="1.7"/><circle cx="26" cy="8" r="1"/>
+      </g>
+      <path class="cloud" fill="white" d="M34 21a4 4 0 0 1 1-8 6 6 0 0 1 11 2 3.5 3.5 0 1 1 2 6Z"/>
+      <g class="orb">
+        <path class="moon" fill="#fff6da" d="M49 5a11 11 0 1 0 6 15A10 10 0 0 1 49 5"/>
+        <g class="sun" stroke="#fff1a7" stroke-width="2" stroke-linecap="round">
+          <circle cx="45" cy="15" r="7" fill="#ffbf38"/>
+          <path d="M45 3v2m0 20v2M33 15h2m20 0h2M37 7l1 1m14 14 1 1M37 23l1-1M52 8l1-1"/>
+        </g>
+      </g>
+    </svg>
+  </button>
   <button id="sound" title="Toggle sound"></button>
   <button id="settings" title="Settings" data-icon="settings"></button>
 </header>

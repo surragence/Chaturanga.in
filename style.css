@@ -152,13 +152,13 @@ a{color:var(--lime)}
 .tactic{margin:auto 0;text-align:center;overflow:auto;padding:12px}
 .rushButtons{padding:16px}
 .rushButtons .primary{background:var(--lime);font-size:16px}
-@media(max-width:650px){
+@media(max-width:790px){
   header{gap:1px;padding:0 2vw}
   #rush,#friend{font-size:13px;gap:4px;padding:0 6px;margin:0}
   #friend svg,#rush svg{display:none}
   header button{width:33px}
 }
-@media(max-width:540px){
+@media(max-width:580px){
   header{flex-wrap:wrap;height:auto!important;padding:4px 10px 8px}
   #friend,#rush{order:1;flex-basis:49%;height:32px}
   #friend svg,#rush svg{display:block;width:17px}
@@ -225,5 +225,45 @@ a{color:var(--lime)}
 @media(max-width:740px){
   #timeline{padding:12px 14px 0}
   .plot{height:72px}
-  .reviewing .history{flex:auto}
+.reviewing .history{flex:auto}
 }
+#appearance{width:62px;flex:none;height:42px;border-radius:18px}
+#appearance:hover{background:transparent}
+#appearance svg{width:56px;border-radius:20px;background:#344165;box-shadow:inset 0 0 0 1px #ffffff30}
+#appearance:hover svg{filter:brightness(1.13)}
+#appearance:active svg{transform:scale(.93)}
+.orb{transform-origin:45px 15px}
+.sun,.cloud,.day .moon,.day .stars{opacity:0}
+.day .sun,.day .cloud{opacity:1}
+.day .orb{transform:translateX(-30px) rotate(-90deg)}
+.day #appearance svg{background:#68b7ec}
+@media(prefers-reduced-motion:no-preference){
+  #appearance svg,#appearance svg *{transition:opacity .22s,transform .4s cubic-bezier(.3,1.45,.5,1),background-color .35s}
+  body,header,aside,dialog,.steps,.clock{transition:background-color .25s,color .25s,border-color .25s}
+}
+@media(max-width:350px){
+  header .brand{font-size:20px;gap:5px}
+  #appearance{width:51px}
+  #appearance svg{width:46px}
+}
+:root.day{color-scheme:light;--lime:#386827;--line:#d9dfd4;--muted:#586154;--soft:#edf1e9;--ink:#20291f}
+.day body{background:#f3f4ee;color:var(--ink)}
+.day header,.day aside,.day dialog{background:#fffefa;border-color:var(--line)}
+.day aside,.day dialog{box-shadow:0 10px 30px #2f432210}
+.day header button,.day #close,.day .actions button,.day .rushHead b,.day .themes label{color:#444e40}
+.day button:hover:not(:disabled,.primary,#appearance,#board button){background-color:#e3eadc;color:var(--ink)}
+.day #rush,.day .history .current,.day .presets input:checked+span{background:#e2eed6;color:var(--lime)}
+.day .steps,.day .stats div,.day small,.day .clock:not(.active,.low),.day select,.day .customTime input,
+.day .presets span,.day #inviteUrl,.day .durations button,.day .rushButtons button:not(.primary){
+  background:var(--soft);color:var(--ink);border-color:var(--line)
+}
+.day .clock.active:not(.low){background:#314d27;color:white}
+.day .primary{background:#447832;color:white;box-shadow:0 3px #305423}
+.day .primary:hover:not(:disabled){background:#356426;color:white}
+.day .durations span{color:var(--muted)}
+.day .error{color:#a32f16}
+.day .sides span:first-child:before{box-shadow:0 0 0 1px #999}
+.day .plot output,.day i{color:white}
+.day .plot{box-shadow:0 0 0 1px var(--line)}
+.day .presets label:hover span{background:#dee8d8}
+.day .themes input:focus-visible+span,.day .presets input:focus-visible+span{outline-color:var(--ink)}
