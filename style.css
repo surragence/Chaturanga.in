@@ -10,7 +10,7 @@ svg{pointer-events:none}
 header,.brand,.player,nav,.actions,.steps,label,.choices,h3{display:flex;align-items:center}
 header{height:72px;background:#1e201d;border-bottom:1px solid #2e302d;padding:0 4vw;gap:6px}
 .brand{margin-right:auto;gap:9px;font-size:28px;font-weight:900;letter-spacing:-1.25px}
-.brand svg{color:var(--lime);width:38px}
+.brand img{height:44px;width:auto}
 header button,#close{width:42px;height:42px;color:#cccec9}
 main{
   --size:min(76vh,740px,calc(100vw - 445px),calc(100svh - 224px));
@@ -140,7 +140,7 @@ a{color:var(--lime)}
   #friend svg,#rush svg{display:none}
   header button{width:33px}
 }
-@media(max-width:460px){
+@media(max-width:540px){
   header{flex-wrap:wrap;height:auto!important;padding:4px 10px 8px}
   #friend,#rush{order:1;flex-basis:49%;height:32px}
   #friend svg,#rush svg{display:block;width:17px}
@@ -164,7 +164,7 @@ a{color:var(--lime)}
   .grades{font-size:14px;gap:8px}
 }
 @media(max-width:740px){
-  header{height:57px}.brand{font-size:24px}.brand svg{width:32px}
+  header{height:57px}.brand{font-size:24px}.brand img{height:36px}
   main{--size:min(95vw,580px,69svh);grid-template-columns:var(--size);gap:8px;padding:2px 0 24px;align-content:start}
   .player{height:49px}.avatar{width:35px;height:35px}.avatar .lucide{width:25px}
   aside{height:auto;min-height:0}nav button{height:46px;font-size:15px}

@@ -1,10 +1,10 @@
-# chess.in
+# <img src="public/king.png" height="42" alt=""> Chaturanga.in
 
 Play against Stockfish, invite a friend to a private board, or practice tactics against the clock. No account required.
 
-**[Play chess.in](https://chess-in-surragence.vercel.app/)** · [Run locally](#run-locally) · [Deploy on Vercel](#deploy-on-vercel)
+**[Play Chaturanga.in](https://chaturanga-in.vercel.app/)** · [Run locally](#run-locally) · [Deploy on Vercel](#deploy-on-vercel)
 
-[![Game Review showing the bishop sacrifice Bxf7+ and Stockfish’s forced mate](public/game-review.png)](https://chess-in-surragence.vercel.app/)
+[![Game Review showing the bishop sacrifice Bxf7+ and Stockfish’s forced mate](public/game-review.png)](https://chaturanga-in.vercel.app/)
 
 ## At the board
 
@@ -22,8 +22,8 @@ Click two squares or drag a piece to move. Open **Settings → Board theme** to 
 Use Node.js 22.12+ and npm.
 
 ```sh
-git clone https://github.com/surragence/chess.in.git
-cd chess.in
+git clone https://github.com/surragence/Chaturanga.in.git
+cd Chaturanga.in
 npm ci
 npm run dev
 ```

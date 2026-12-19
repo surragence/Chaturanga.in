@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://chess-in-surragence.vercel.app/sitemap.xml
+Sitemap: https://chaturanga-in.vercel.app/sitemap.xml
