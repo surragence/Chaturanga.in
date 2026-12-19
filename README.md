@@ -9,6 +9,7 @@ Play against Stockfish, invite a friend to a private board, or practice tactics 
 ## At the board
 
 - **Play the computer.** Choose White, Black or a random side and one of three difficulty levels. Stockfish 19 runs in your browser.
+- **Set a clock.** Choose 3+2, 5+3, 10+5, 15+10, Unlimited or Custom in New Game or Play a Friend. The first number is minutes per player; the second is seconds added after each move. Private clocks start when Black joins. Timed games unlock review after the game ends.
 - **Play a friend.** Create a single-use invite and send it to your opponent. Keep the original tab to resume after a refresh. Games expire after six hours of inactivity.
 - **Review a game.** Compare your moves with the engine’s suggested line. Select a move or use **←** and **→** to step through the game. Move grades are estimates.
 - **Train with Puzzle Rush.** Pick 10, 15 or 30 minutes. Solve a mix of one-, two- and three-move tactics from a pool of 2,325 puzzles. Opponent replies are automatic.

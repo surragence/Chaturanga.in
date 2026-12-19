@@ -3,6 +3,7 @@ import {Chess, DEFAULT_POSITION} from 'chess.js'
 import {search, evaluate, grades, grade} from './engine.js'
 import {click,unlock} from './audio.js'
 import {Rush,loadPuzzles,records} from './rush.js'
+import {newClock,remaining,expired,advance} from './clock.js'
 
 const icons = import.meta.glob('/node_modules/lucide-static/icons/{users,zap,settings,volume-2,volume-x,flag,lightbulb,list-ordered,chart-no-axes-combined,chevrons-left,chevrons-right,chevron-left,chevron-right,undo-2,plus,x,infinity,bot,user-round}.svg',{eager:true,query:'?raw',import:'default'})
 const icon = name => icons[`/node_modules/lucide-static/icons/${name}.svg`]
@@ -13,11 +14,12 @@ const board = $('#board'), content = $('#content'), dialog = $('dialog')
 let game = new Chess(), moves = [], cursor = 0, selected, hint, review = false, result = ''
 let human = 'w', flipped = false, level = 'Medium', sound = true, dots = true
 let version = 0, analysis = [], error = '', room, rush, timer
+let clock=null, clockTimer
 const levels = {Easy:0,Medium:4,Hard:10}
 const piece = id => `<svg class="piece" viewBox="0 0 40 40"><use href="/standard.svg#${id}"/></svg>`
 const end = ()=>cursor === moves.length
 const playable = ()=>!review && !result && end() && game.turn() === human &&
-  (!room || room.joined && !room.sending) &&
+  (!room || room.joined && !room.sending && room.ready) &&
   (!rush || !rush.busy && !rush.feedback && !rush.done && Date.now()<rush.deadline)
 document.addEventListener('pointerdown',()=>{if(sound)unlock()},{once:true})
 function beep(move){
@@ -27,18 +29,52 @@ function badge(name){
   const [symbol,color]=grades[name]
   return `<i style="background:${color}">${symbol}</i>`
 }
+function timeoutResult(side){
+  const opponent=side==='w'?'b':'w'
+  const pieces=game.board().flat().filter(p=>p?.color===opponent && p.type!=='k')
+  if(!pieces.length)return 'Draw · Time vs. insufficient material'
+  return side!==human?'Time up · You win!':`Time up · ${room?'Friend':'Computer'} wins`
+}
+function tick(){
+  if(!clock)return
+  const now=Date.now()
+  const flagged=expired(clock,now)
+  if(flagged && !room && !result){
+    result=timeoutResult(flagged)
+    advance(clock,false,true,now)
+    version++
+    clearInterval(clockTimer)
+    if(dialog.open && $('#modal [data-promote]'))dialog.close()
+    go(moves.length)
+    return
+  }
+  for(const el of $$('[data-clock]')){
+    const ms=remaining(clock,el.dataset.clock,now)
+    const seconds=Math.ceil(ms/1000)
+    const text=ms<10000?`0:0${(Math.floor(ms/100)/10).toFixed(1)}`:
+      `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`
+    if(el.textContent!==text)el.textContent=text
+    el.classList.toggle('low',ms<10000)
+  }
+}
+function setClock(value){
+  clearInterval(clockTimer)
+  clock=value
+  if(clock?.active)clockTimer=setInterval(tick,100)
+}
 function players(){
   $$('.player').forEach((row,index)=>{
     const side = index === +flipped ? 'b':'w', user = side === human
     const captured = moves.slice(0,cursor).filter(m=>m.color===side && m.captured)
-    const active = !result && end() && game.turn()===side
+    const active = !result && (clock?clock.active===side:end() && game.turn()===side)
     const name=user?'You':room?'Friend':rush?'Puzzle':'Computer'
     const tag=room?(side==='w'?'White':'Black'):rush?`${rush.rating}`:level
     row.innerHTML=`<div class="avatar ${user?'user':''}">${icon(user||room?'user-round':rush?'zap':'bot')}</div>
       <div><strong>${name}</strong> ${user&&!room?'':`<small>${tag}</small>`}
       <div class="captures">${captured.map(m=>piece((side==='w'?'b':'w')+m.captured)).join('')}</div></div>
-      <div class="clock ${active?'active':''}">${rush?(user?`<span data-time>${rush.clock}</span>`:`#${rush.number}`):icon('infinity')}</div>`
+      <div class="clock ${active?'active':''}" ${clock?`data-clock="${side}"`:''}>${rush?(user?`<span data-time>${rush.clock}</span>`:`#${rush.number}`):clock?'':icon('infinity')}</div>`
   })
+  if(clock)tick()
 }
 function drawBoard(){
   const last = rush?.last || moves[cursor-1]
@@ -102,7 +138,7 @@ function render(){
   document.body.classList.toggle('rushing',!!rush)
   document.body.classList.toggle('online',!!room)
   if(rush){renderRush();return}
-  $('#review').disabled=!!room && !result
+  $('#review').disabled=!!(room || clock) && !result
   $('#play').classList.toggle('active',!review)
   $('#review').classList.toggle('active',review)
   const status=result || (!end()?'Move history':room&&!room.joined?'Waiting for your friend…':game.turn()!==human?room?'Friend’s turn':'Computer thinking…':game.inCheck()?'You’re in check':'Your move')
@@ -116,7 +152,7 @@ function render(){
   const current=$('.current')
   if(current) current.parentElement.scrollTop=current.offsetTop-current.parentElement.clientHeight/2
   $$('.steps button').forEach((el,i)=>el.disabled=i<2?!cursor:end())
-  $('#undo').disabled=!!room || review || !!result || !moves.some(m=>m.color===human)
+  $('#undo').disabled=!!room || !!clock || review || !!result || !moves.some(m=>m.color===human)
   $('#hint').disabled=!!room || !playable()
   $('#resign').disabled=review || !!result
 }
@@ -152,15 +188,20 @@ function finish(){
 }
 function commit(input){
   if(rush){attempt(input);return}
+  if(result)return
   if(room){
     const lan=input.from+input.to+(input.promotion||'')
     selected=null
     sync('move',lan)
     return
   }
+  const now=Date.now()
+  if(expired(clock,now)){tick();return}
   const move=game.move(input)
   moves.push(move)
   result=finish()
+  advance(clock,true,!!result,now)
+  if(result)clearInterval(clockTimer)
   beep(move)
   go(moves.length)
   if(!result && game.turn()!==human) computer()
@@ -258,16 +299,43 @@ $('#close').onclick=()=>dialog.close()
 $('#resign').onclick=()=>{
   modal('Resign game?',`<p>${room?'Your friend':'The computer'} will win this game.</p><button class="primary">Resign</button>`)
   $('#modal button').onclick=()=>{
+    if(result){dialog.close();return}
     if(room){dialog.close();sync('resign');return}
+    advance(clock,false,true)
+    clearInterval(clockTimer)
     dialog.close();version++;result='Resigned · Computer wins';go(moves.length)
   }
 }
+function timePicker(){
+  return `<fieldset class="timePicker"><legend>Time control</legend>
+    <div class="presets">${['3+2','5+3','10+5','15+10','Unlimited','Custom'].map(value=>
+      `<label><input type="radio" name="pace" value="${value}" ${value==='Unlimited'?'checked':''}><span>${value}</span></label>`).join('')}</div>
+    <div class="customTime">
+      <label>Minutes<input type="number" id="minutes" min="1" max="180" value="10" required></label>
+      <label>Increment (sec)<input type="number" id="increment" min="0" max="120" value="5" required></label>
+    </div>
+    <p>Minutes per player + seconds added after each move.</p></fieldset>`
+}
+function readControl(){
+  const pace=$('[name=pace]:checked').value
+  if(pace==='Unlimited')return null
+  if(pace==='Custom'){
+    for(const field of $$('.customTime input'))if(!field.reportValidity())return
+    return {minutes:$('#minutes').valueAsNumber,increment:$('#increment').valueAsNumber}
+  }
+  const [minutes,increment]=pace.split('+').map(Number)
+  return {minutes,increment}
+}
+const paceLabel=c=>c?`${c.minutes}+${c.increment}`:'Unlimited'
 $('#new').onclick=()=>{
   modal('New Game',`<label>Difficulty<select>${Object.keys(levels).map(l=>`<option ${l===level?'selected':''}>${l}</option>`).join('')}</select></label>
     <label>Play as<select><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select></label>
-    <button class="primary">Start Game</button>`)
+    ${timePicker()}<button class="primary">Start Game</button>`)
   $('#modal button').onclick=()=>{
+    const control=readControl()
+    if(control===undefined)return
     resetMode()
+    setClock(newClock(control))
     const [difficulty,side]=$$('select')
     human=side.value==='random'?(Math.random()<.5?'w':'b'):side.value
     flipped=human==='b';level=difficulty.value
@@ -306,6 +374,7 @@ $('#sound').onclick=()=>{sound=!sound;soundIcon();beep()}
 
 function resetMode(){
   clearInterval(timer)
+  setClock(null)
   version++
   room=rush=drag=selected=hint=null
   game=new Chess()
@@ -330,14 +399,20 @@ async function sync(action='state',move){
   try{
     const state=await request({id:current.id,key:current.key,action,move,ply:moves.length})
     if(current!==room || revision!==current.revision)return
-    const update=!!error || state.joined!==room.joined || state.moves || state.resigned
+    const update=!room.ready || !!error || state.joined!==room.joined || state.moves || state.resigned || state.flagged
+    room.ready=true
     room.joined=state.joined
+    if(state.clock){
+      state.clock.since+=Date.now()-state.now
+      if(state.flagged)advance(state.clock,false,true)
+      setClock(state.clock)
+    }
     error=''
     if(!update)return
     const follow=end()
     for(const lan of state.moves?.slice(moves.length) || [])moves.push(game.move(lan))
     if(state.moves?.length)beep(moves.at(-1))
-    result=state.resigned?(state.resigned===human?'You resigned':'Friend resigned · You win!'):finish()
+    result=state.flagged?timeoutResult(state.flagged):state.resigned?(state.resigned===human?'You resigned':'Friend resigned · You win!'):finish()
     if(result)clearInterval(timer)
     if(dialog.open && $('#inviteUrl') && room.joined)dialog.close()
     go(follow?moves.length:cursor)
@@ -354,6 +429,7 @@ function enterRoom(data,side){
   resetMode()
   human=side;flipped=human==='b'
   room={...data,joined:side==='b',revision:0}
+  if(data.control)setClock({...newClock(data.control),active:null})
   sessionStorage.setItem('room:'+data.id,JSON.stringify({data,side}))
   window.history.replaceState(null,'',`#game/${data.id}`)
   render()
@@ -363,7 +439,7 @@ function enterRoom(data,side){
 function showInvite(){
   const base=room.url || location.origin
   const local=/^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(base)
-  modal('Invite a friend',`<p>You play White. Your friend joins as Black.</p>
+  modal('Invite a friend',`<p>${paceLabel(room.control)} · You play White. Your friend joins as Black.</p>
     <input id="inviteUrl" readonly aria-label="Invitation link">
     <p>${local?'Local link only. Run npm run share for an internet link.':'Send this private link to one friend. Games expire after 6 hours of inactivity.'}</p>
     <button class="primary">Copy link</button>`)
@@ -378,13 +454,26 @@ function showInvite(){
   }
 }
 function inviteDialog(id,invite){
-  modal('Play a Friend',`<p>${id?'You’re invited to play as Black.':'Create a private, untimed game. You play White. Game Review unlocks after the game.'}</p>
+  modal('Play a Friend',`<p>${id?'Checking invitation…':'You play White. Timed games start when your friend joins.'}</p>
+    ${id?'':timePicker()}
     <button class="primary">${id?'Join game':'Create invite link'}</button>`)
   const button=$('#modal button')
+  if(id){
+    button.disabled=true
+    request({action:'preview',id,invite}).then(({control})=>{
+      if(!button.isConnected)return
+      $('#modal p').textContent=`${paceLabel(control)} · You play Black.${control?' The clock starts when you join.':''}`
+      button.disabled=false
+    }).catch(e=>{
+      if(button.isConnected)$('#modal p').textContent=e.status?e.message:'Could not check invitation. Reload to retry.'
+    })
+  }
   button.onclick=async()=>{
+    const control=id?null:readControl()
+    if(control===undefined)return
     button.disabled=true
     try{
-      const data=await request(id?{action:'join',id,invite}:{action:'create'})
+      const data=await request(id?{action:'join',id,invite}:{action:'create',control})
       if(!button.isConnected || !dialog.open)return
       dialog.close()
       enterRoom(data,id?'b':'w')
