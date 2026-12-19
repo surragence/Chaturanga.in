@@ -276,12 +276,28 @@ $('#new').onclick=()=>{
     if(human==='b')computer()
   }
 }
+const themes=['Meadow','Walnut','Glacier','Lagoon','Clay','Iris','Slate','Rose','Midnight']
+try{
+  const saved=localStorage.getItem('boardTheme')
+  if(themes.includes(saved))board.dataset.theme=saved
+}catch{}
 $('#settings').onclick=()=>{
-  modal('Settings',`<label>Show legal moves<input type="checkbox" ${dots?'checked':''}></label>
+  const current=board.dataset.theme || themes[0]
+  modal('Settings',`<fieldset class="themes"><legend>Board theme</legend>
+    ${themes.map(name=>`<label data-theme="${name}">
+      <input type="radio" name="theme" value="${name}" ${name===current?'checked':''}>
+      <span aria-hidden="true"></span>${name}
+    </label>`).join('')}
+    </fieldset>
+    <label>Show legal moves<input type="checkbox" ${dots?'checked':''}></label>
     <label>Flip board<input type="checkbox" ${flipped?'checked':''}></label>
     <p>Analysis by <a href="https://github.com/nmrugg/stockfish.js" target="_blank">Stockfish.js 19</a> · GPLv3. Move ratings are estimates. Brilliant rewards a sound material sacrifice.</p>
     <p>Pieces: Cburnett & Rfc1394, adapted by shaack · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>`)
-  const [legal,flip]=$$('input')
+  $('.themes').onchange=e=>{
+    board.dataset.theme=e.target.value
+    try{localStorage.setItem('boardTheme',e.target.value)}catch{}
+  }
+  const [legal,flip]=$$('#modal input[type=checkbox]')
   legal.onchange=()=>{dots=legal.checked;drawBoard()}
   flip.onchange=()=>{flipped=flip.checked;drawBoard()}
 }

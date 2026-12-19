@@ -15,7 +15,7 @@ Play against Stockfish, invite a friend to a private board, or practice tactics 
 
 Wrong moves stay on the board. **Retry** restarts the puzzle without revealing the answer; **Show solution** displays the line. Only first-try solves score, and your daily best is saved in this browser.
 
-Click two squares or drag a piece to move. The speaker button controls move, capture, castling, check and checkmate sounds across play, review and puzzles.
+Click two squares or drag a piece to move. Open **Settings → Board theme** to choose from nine palettes. Your choice is saved in this browser and applies to games, reviews and puzzles. The speaker button controls move, capture, castling, check and checkmate sounds.
 
 ## Run locally
 
