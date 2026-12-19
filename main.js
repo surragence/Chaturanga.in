@@ -37,7 +37,7 @@ function players(){
     row.innerHTML=`<div class="avatar ${user?'user':''}">${icon(user||room?'user-round':rush?'zap':'bot')}</div>
       <div><strong>${name}</strong> ${user&&!room?'':`<small>${tag}</small>`}
       <div class="captures">${captured.map(m=>piece((side==='w'?'b':'w')+m.captured)).join('')}</div></div>
-      <div class="clock ${active?'active':''}">${rush?(user?`<span data-time>${rush.clock}</span>`:`#${rush.solved+rush.misses.length+(rush.feedback?0:1)}`):icon('infinity')}</div>`
+      <div class="clock ${active?'active':''}">${rush?(user?`<span data-time>${rush.clock}</span>`:`#${rush.number}`):icon('infinity')}</div>`
   })
 }
 function drawBoard(){
@@ -125,17 +125,22 @@ function go(n){
   selected=hint=null
   render()
 }
+function replay(n){
+  const previous=cursor
+  go(n)
+  if(cursor!==previous)beep(moves[cursor-1] || moves[0])
+}
 content.onclick=e=>{
   if(e.target.id==='invite')showInvite()
   if(rush){rushAction(e.target.id);return}
   const btn=e.target.closest('[data-step]')
-  if(btn) go(+btn.dataset.step)
+  if(btn) replay(+btn.dataset.step)
 }
-$$('.steps button').forEach((btn,i)=>btn.onclick=()=>go([0,cursor-1,cursor+1,moves.length][i]))
+$$('.steps button').forEach((btn,i)=>btn.onclick=()=>replay([0,cursor-1,cursor+1,moves.length][i]))
 document.onkeydown=e=>{
   if(dialog.open || rush)return
-  if(e.key==='ArrowLeft')go(cursor-1)
-  if(e.key==='ArrowRight')go(cursor+1)
+  if(e.key==='ArrowLeft')replay(cursor-1)
+  if(e.key==='ArrowRight')replay(cursor+1)
 }
 function finish(){
   if(game.isCheckmate()) return game.turn()===human?`Checkmate · ${room?'Friend':'Computer'} wins`:'Checkmate · You win!'
@@ -227,7 +232,7 @@ $('#review').onclick=async()=>{
   if(review)return
   review=true
   const id=++version
-  go(cursor || Math.min(1,moves.length))
+  replay(cursor || Math.min(1,moves.length))
   try{
     while(id===version && analysis.length<moves.length){
       const i=analysis.length
@@ -379,7 +384,7 @@ $('#friend').onclick=()=>room && !room.joined && !result?showInvite():inviteDial
 function rushStart(){
   modal('Puzzle Rush',`<p>Mixed tactics · 1700–2000 Lichess puzzle rating</p>
     <div class="durations">${[10,15,30].map(m=>`<button data-min="${m}">${m} min<span>Best: ${records()[m]||0}</span></button>`).join('')}</div>
-    <p>Choose a time to start. Solve the full line for a point. Your best scores reset daily.</p>
+    <p>Find the best line in 1, 2 or 3 moves. First-try solves earn a point. Retry for practice while the clock runs. Best scores reset daily.</p>
     <p>Source: <a href="https://database.lichess.org/#puzzles" target="_blank">Lichess puzzles · CC0</a></p>`)
   $$('[data-min]').forEach(btn=>btn.onclick=async()=>{
     $$('[data-min]').forEach(b=>b.disabled=true)
@@ -396,21 +401,28 @@ function rushStart(){
   })
 }
 $('#rush').onclick=rushStart
-function showPuzzle(){
+function showPuzzle(playSound=true){
   game=rush.game
   human=game.turn()
   flipped=human==='b'
   drag=selected=null
   render()
+  if(playSound)beep(rush.last)
 }
 function attempt(input){
   const session=rush
   if(!playable())return
   rush.attempt(input)
   selected=null
-  if(rush.feedback!=='miss')beep(rush.last)
+  beep(rush.last)
+  if(rush.feedback==='miss'){
+    drawBoard()
+    setTimeout(()=>{
+      if(session===rush && !rush.done && rush.feedback==='miss')render()
+    },350)
+    return
+  }
   render()
-  if(rush.feedback==='miss')return
   setTimeout(()=>{
     if(session!==rush || rush.done || Date.now()>=rush.deadline)return
     if(rush.busy){
@@ -435,22 +447,27 @@ function rushAction(id){
   if(id==='endRush')endRush()
   if(id==='again')rushStart()
   if(id==='back')$('#new').click()
-  if(id==='skip' && !rush.feedback && !rush.busy){
-    selected=null;rush.miss();render()
+  if(id==='retry' && rush.missed){
+    rush.retry();showPuzzle()
+  }
+  if(id==='skip' && !rush.busy && (!rush.feedback || rush.feedback==='miss')){
+    rush.reveal();showPuzzle(false)
   }
   if(id==='nextPuzzle')nextPuzzle()
 }
 function renderRush(){
   const {solved,misses,feedback,done,busy,solution,themes,minutes,longest}=rush
-  const title=done?'Session complete':feedback==='miss'?'See the solution':feedback?'Correct!':busy?'Good move…':`${human==='w'?'White':'Black'} to move`
+  const title=done?'Session complete':feedback==='miss'?'Wrong move':feedback==='solution'?'Solution':feedback?'Correct!':busy?'Good move…':`${human==='w'?'White':'Black'} to move`
+  const retry=feedback==='miss'||feedback==='solution'
   content.innerHTML=`<div class="rushHead">${icon('zap')} Puzzle Rush <b>${done?`${minutes} min`:`<span data-time>${rush.clock}</span>`}</b></div>
     <div class="stats"><div>${solved}<p>Solved</p></div><div>${misses.length}<p>Missed</p></div><div>${done?longest:rush.streak}<p>${done?'Best streak':'Streak'}</p></div></div>
-    <div class="tactic"><h2>${title}</h2>
+    <div class="tactic" role="status"><h2>${title}</h2>
     ${done?`<p>Today’s best: ${records()[minutes]||0} solved</p>
       ${misses.map(m=>`<p><a href="https://lichess.org/training/${m.id}" target="_blank">Review ${m.rating} ↗</a> · ${m.solution}</p>`).join('')}`:
-      feedback?`<p>${solution}</p><p>${themes}</p>`:`<p>Rating ${rush.rating} · Find the best line.</p>`}</div>
+      feedback==='miss'?`<p>${rush.last.san} wasn’t the best move.</p><button class="link" id="skip">Show solution</button>`:
+      feedback?`<p>${solution}</p><p>${themes}</p>`:`<p>Rating ${rush.rating} · ${rush.length} ${rush.length===1?'move':'moves'}${rush.missed?' · Practice':''}</p>`}</div>
     <div class="rushButtons">${done?'<button id="back">Play computer</button><button class="primary" id="again">Play again</button>':
-    `<button id="endRush">End rush</button>${feedback==='miss'?'<button id="nextPuzzle" class="primary">Next puzzle</button>':`<button id="skip" ${busy||feedback?'disabled':''}>Show solution</button>`}`}</div>`
+    `<button id="endRush">End rush</button>${retry?'<button id="nextPuzzle">Next puzzle</button><button id="retry" class="primary">Retry</button>':`<button id="skip" ${busy||feedback?'disabled':''}>Show solution</button>`}`}</div>`
 }
 
 soundIcon()

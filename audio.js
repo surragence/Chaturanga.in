@@ -1,5 +1,6 @@
 import moveUrl from './move.mp3'
 import captureUrl from './capture.mp3'
+import checkUrl from './check.mp3'
 import mateUrl from './checkmate.mp3'
 import castleUrl from './castle.wav'
 
@@ -11,6 +12,7 @@ function recording(url,offset=0){
 const clips={
   move:recording(moveUrl,0.37),
   capture:recording(captureUrl,0.49),
+  check:recording(checkUrl,0.58),
   mate:recording(mateUrl,0.41),
   castle:recording(castleUrl)
 }
@@ -46,9 +48,10 @@ export async function click(move){
   unlock()
   if(!ctx)return
   const capture=!!move?.captured
-  const mate=move?.san.endsWith('#')
+  const suffix=move?.san.at(-1)
   const castle=move?.isKingsideCastle() || move?.isQueensideCastle()
-  const clip=mate ? clips.mate : castle ? clips.castle : capture ? clips.capture : clips.move
+  const clip=suffix==='#' ? clips.mate : suffix==='+' ? clips.check :
+    castle ? clips.castle : capture ? clips.capture : clips.move
   const sample=await clip.sample
   if(!sample && !sounds.has(capture)) sounds.set(capture,impact(capture))
   const src=ctx.createBufferSource()
